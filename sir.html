@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>微醺秘境 - 极简游戏合集</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+
+        :root {
+            --safe-area-inset-bottom: env(safe-area-inset-bottom);
+        }
+
+        body {
+            font-family: 'Inter', 'Microsoft YaHei', sans-serif;
+            background-color: #fff5f5;
+            color: #4c0519;
+            overflow: hidden;
+            user-select: none;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100dvh;
+            padding-bottom: var(--safe-area-inset-bottom);
+        }
+
+        /* 氛围背景 */
+        .bg-glow { position: fixed; top: -10%; left: -10%; width: 60%; height: 60%; background: radial-gradient(circle, rgba(251, 113, 133, 0.12) 0%, transparent 70%); filter: blur(80px); z-index: -1; }
+        .bg-glow-bottom { position: fixed; bottom: -10%; right: -10%; width: 50%; height: 50%; background: radial-gradient(circle, rgba(253, 186, 116, 0.08) 0%, transparent 70%); filter: blur(80px); z-index: -1; }
+
+        /* 界面切换渐隐 */
+        .fade-container { transition: opacity 0.25s ease-out, transform 0.25s ease-out; opacity: 1; }
+        .fade-out { opacity: 0; transform: scale(0.98); }
+
+        /* 动力学动画 */
+        @keyframes popBounce {
+            0% { opacity: 0; transform: translateY(50px) scale(0.9); }
+            50% { opacity: 1; transform: translateY(-15px) scale(1.05); }
+            75% { transform: translateY(5px); }
+            100% { transform: translateY(0) scale(1); }
+        }
+        .animate-pop-bounce { animation: popBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+        /* 3D 效果 */
+        .perspective-1000 { perspective: 1000px; }
+        .preserve-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; }
+        .card-inner { transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1); transform-style: preserve-3d; position: relative; width: 100%; height: 100%; }
+        .is-flipped { transform: rotateY(180deg) scale(1.08); }
+
+        /* 主页正方形板块 */
+        .hub-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.25rem; width: 90vw; max-width: 420px; }
+        .square-item {
+            aspect-ratio: 1 / 1;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(40px);
+            border: 1px solid #fff1f2;
+            border-radius: 2.2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 8px 30px -10px rgba(225, 29, 72, 0.05);
+        }
+        .square-item:active { transform: scale(0.85); background: #fff; }
+        .square-item:last-child { grid-column: span 2; width: 50%; margin-left: 25%; }
+        .item-label { font-weight: 900; letter-spacing: 0.15em; font-size: 0.85rem; color: #4c0519; margin-top: 0.8rem; }
+        .icon-box { color: #e11d48; width: 38%; height: 38%; }
+
+        /* 滑块选择器 */
+        .grid-selector-container { position: relative; background: #fff; border-radius: 1.25rem; padding: 4px; display: flex; border: 2px solid #fff1f2; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); }
+        .active-indicator { position: absolute; top: 4px; left: 4px; height: calc(100% - 8px); background: linear-gradient(to right, #e11d48, #fb7185); border-radius: 1rem; transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1); z-index: 0; box-shadow: 0 4px 12px rgba(225, 29, 72, 0.2); }
+        .grid-btn { position: relative; z-index: 1; flex: 1; padding: 12px 0; font-weight: 900; font-size: 0.85rem; transition: color 0.4s ease; outline: none; color: #fca5a5; display: flex; align-items: center; justify-content: center; }
+        .grid-btn.active { color: #fff; }
+
+        /* 步进器 */
+        .stepper-box { display: flex; align-items: center; justify-content: space-between; background: #fff; border: 2px solid #fff1f2; padding: 6px; border-radius: 1.5rem; }
+        .stepper-btn { width: 3rem; height: 3rem; border-radius: 1rem; background: #fff5f5; color: #e11d48; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+        .stepper-btn:active:not(:disabled) { transform: scale(0.85); background: #ffe4e6; }
+        .stepper-btn:disabled { opacity: 0.2; }
+
+        /* 游戏界面包装 */
+        #game-box { height: 90dvh; max-height: 850px; transform-origin: center center; transition: transform 0.3s ease; }
+        
+        /* 老虎机 Reel */
+        .slot-box { flex: 1; height: 120px; background: #fff1f2; border-radius: 1.5rem; position: relative; overflow: hidden; border: 2px solid #fff; }
+        .reel { position: absolute; width: 100%; top: 0; left: 0; display: flex; flex-direction: column; transition: transform 2.5s cubic-bezier(0.15, 0, 0.15, 1); }
+        .slot-item { height: 120px; display: flex; justify-content: center; align-items: center; font-size: 1rem; font-weight: 900; color: #4c0519; text-align: center; padding: 0 10px; }
+        .slot-mask { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(to bottom, #fff1f2, transparent 40%, transparent 60%, #fff1f2); z-index: 5; pointer-events: none; }
+
+        /* 真心话大冒险 Scroller */
+        .scroller-box { width: 100%; height: 200px; background: #fff1f2; border-radius: 2rem; position: relative; overflow: hidden; border: 3px solid #fff; }
+        .scroller-reel { position: absolute; width: 100%; top: 0; display: flex; flex-direction: column; transition: transform 3s cubic-bezier(0.15, 0, 0.15, 1); }
+        .scroller-item { height: 200px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 900; color: #4c0519; font-size: 1.15rem; padding: 0 2rem; line-height: 1.4; }
+
+        .dice-dot { width: 18%; height: 18%; background: #e11d48; border-radius: 50%; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1); }
+        @keyframes magic-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .animate-magic-spin { animation: magic-spin 10s linear infinite; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="bg-glow"></div>
+    <div class="bg-glow-bottom"></div>
+
+    <!-- 缩放控制 -->
+    <div id="zoom-ctrl" class="fixed top-6 right-6 z-[100] flex gap-2 items-center bg-white/40 backdrop-blur-md px-2 py-1 rounded-xl border border-rose-100 hidden">
+        <button onclick="applyZoom(-0.1)" class="w-8 h-8 flex items-center justify-center text-rose-300 active:scale-75 transition-transform">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <span id="zoom-val" class="text-[10px] font-black text-rose-500 w-8 text-center">100%</span>
+        <button onclick="applyZoom(0.1)" class="w-8 h-8 flex items-center justify-center text-rose-300 active:scale-75 transition-transform">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+    </div>
+
+    <!-- 渲染视图 -->
+    <div id="view-port" class="fade-container w-full h-full flex flex-col items-center justify-center no-scrollbar">
+        <!-- JS 填入内容 -->
+    </div>
+
+    <!-- 弹窗 -->
+    <div id="alert-overlay" class="fixed inset-0 z-[200] flex items-center justify-center bg-rose-950/20 backdrop-blur-sm hidden p-6">
+        <div id="alert-box" class="bg-white p-10 rounded-[3rem] shadow-2xl text-center max-w-xs w-full border-[6px] border-rose-500">
+            <div class="w-16 h-16 bg-rose-50 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                <svg id="alert-icon" class="w-10 h-10 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></svg>
+            </div>
+            <p id="alert-text" class="text-2xl font-black text-rose-900 leading-tight italic tracking-tight"></p>
+            <div class="mt-8 pt-4 border-t border-rose-50">
+                <p class="text-rose-400 text-xs font-bold uppercase tracking-widest animate-pulse">点击屏幕继续</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const PAGES = { HUB: 'HUB', WITCH: 'WITCH', DICE: 'DICE', RITUAL: 'RITUAL', TRUTH: 'TRUTH', DARE: 'DARE' };
+        
+        const PATHS = {
+            DICE: `<rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><circle cx="15.5" cy="15.5" r="1.5"/><circle cx="15.5" cy="8.5" r="1.5"/><circle cx="8.5" cy="15.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/>`,
+            POISON: `<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.5 3.5 6 1.5 1.5 1 3.5 1 5a2.5 2.5 0 0 1-5 0z"/><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3-4-4-6.5c-.6 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>`,
+            HEART: `<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>`,
+            CHAT: `<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h6"/>`,
+            STAR: `<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>`,
+            BACK: `<polyline points="15 18 9 12 15 6"/>`,
+            FLASK: `<path d="M6 3h12"/><path d="M9 3v8a3 3 0 0 1-3 3H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2h-2a3 3 0 0 1-3-3V3"/><path d="M8.5 18h7"/>`,
+            SKULL: `<circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M8 20v2h8v-2"/><path d="M12 2a10 10 0 0 0-10 10c0 3 1 6 3 8h14c2-2 3-5 3-8A10 10 0 0 0 12 2z"/>`
+        };
+
+        const CONTENT = {
+            TRUTH: ["你最难忘的一段感情是什么？", "你的初恋是在什么时候？", "你对在座谁的第一印象最好？", "说出一个从未告诉任何人的秘密", "你最喜欢的身体部位是哪里？", "如果你可以隐身你会做什么？", "你谈过几次恋爱？", "最后一次哭是因为什么？"],
+            DARE: ["喝一杯酒", "模仿在座一个人直到被猜出", "给最近通话第一人打骚扰电话", "在房间里表演一段钢管舞", "吃一瓣大蒜或喝一口醋", "选一位异性深情对视30秒", "做一个最丑的鬼脸拍照发朋友圈", "闭眼摸在座的一个人猜是谁"]
+        };
+
+        const RITUAL_DATA = {
+            initiators: ["手指", "掌心", "嘴唇", "舌尖", "鼻子", "指尖", "手背", "头发"],
+            actions: { "手指": ["轻挠", "轻触", "滑过", "按压", "勾画", "捏一捏"], "指尖": ["划过", "轻点", "挑逗", "轻拨", "勾勒"], "掌心": ["抚摸", "揉捏", "轻拍", "紧握", "覆盖"], "嘴唇": ["亲吻", "轻抿", "贴近", "吹气", "摩挲"], "舌尖": ["轻舔", "划圈", "探索", "打湿"], "鼻子": ["蹭一蹭", "嗅闻", "轻碰"], "手背": ["滑过", "贴合", "磨蹭"], "头发": ["轻扫", "撩过", "缠绕"] },
+            recipients: ["额头", "脸颊", "嘴唇", "脖子", "耳垂", "锁骨", "肩膀", "后背", "大腿", "后颈", "掌心", "耳后", "指尖"]
+        };
+
+        let state = {
+            page: PAGES.HUB,
+            zoom: 1.0,
+            isLocked: false,
+            witch: { sub: 'HOME', gridSize: 4, playerCount: 2, cards: [], players: [], currentP: 0, found: [], setup: true },
+            dice: { max: 6, current: 1 },
+            ritual: { combo: [], black: new Set() },
+            scroll: { rolling: false }
+        };
+
+        const viewport = document.getElementById('view-port');
+        const zoomControl = document.getElementById('zoom-ctrl');
+        const overlay = document.getElementById('alert-overlay');
+        const alertIcon = document.getElementById('alert-icon');
+        const alertText = document.getElementById('alert-text');
+        const alertBox = document.getElementById('alert-box');
+
+        function route(to) {
+            viewport.classList.add('fade-out');
+            setTimeout(() => {
+                state.page = to;
+                render();
+                viewport.classList.remove('fade-out');
+            }, 250);
+        }
+
+        function render() {
+            viewport.innerHTML = '';
+            if(state.page === PAGES.HUB) {
+                zoomControl.classList.add('hidden');
+                renderHub();
+            } else {
+                zoomControl.classList.remove('hidden');
+                const box = document.createElement('div');
+                box.id = 'game-box';
+                box.className = "w-[95vw] sm:w-[85vw] md:w-[70vw] lg:w-[50vw] xl:w-[35vw] max-w-2xl bg-white/80 backdrop-blur-3xl border border-rose-100 rounded-[2.5rem] shadow-[0_20px_50px_-12px_rgba(225,29,72,0.15)] p-6 md:p-10 relative overflow-hidden flex flex-col";
+                box.style.transform = `scale(${state.zoom})`;
+                viewport.appendChild(box);
+
+                if(state.page === PAGES.WITCH) renderWitch(box);
+                else if(state.page === PAGES.DICE) renderDice(box);
+                else if(state.page === PAGES.RITUAL) renderRitual(box);
+                else if(state.page === PAGES.TRUTH || state.page === PAGES.DARE) renderScrollGame(box);
+            }
+        }
+
+        // --- 1. HUB ---
+        function renderHub() {
+            const grid = document.createElement('div');
+            grid.className = "hub-grid no-scrollbar";
+            const items = [
+                { id: PAGES.DICE, icon: PATHS.DICE, label: "灵动骰子" },
+                { id: PAGES.WITCH, icon: PATHS.POISON, label: "女巫毒药" },
+                { id: PAGES.RITUAL, icon: PATHS.HEART, label: "微醺互动" },
+                { id: PAGES.TRUTH, icon: PATHS.CHAT, label: "真心话" },
+                { id: PAGES.DARE, icon: PATHS.STAR, label: "大冒险" }
+            ];
+            items.forEach(item => {
+                const div = document.createElement('div');
+                div.className = "square-item";
+                div.onclick = () => route(item.id);
+                div.innerHTML = `
+                    <div class="icon-box">
+                        <svg viewBox="0 0 24 24" fill="${item.id === PAGES.RITUAL || item.id === PAGES.DARE ? 'currentColor' : 'none'}" 
+                             stroke="currentColor" stroke-width="${item.id === PAGES.RITUAL || item.id === PAGES.DARE ? 0 : 2.5}" stroke-linecap="round" stroke-linejoin="round" class="w-full h-full">${item.icon}</svg>
+                    </div>
+                    <span class="item-label">${item.label}</span>
+                `;
+                grid.appendChild(div);
+            });
+            viewport.appendChild(grid);
+        }
+
+        // --- 2. 女巫毒药 ---
+        function renderWitch(box) {
+            if(state.witch.sub === 'HOME') {
+                const indW = 100/3;
+                const off = (state.witch.gridSize-2)*indW;
+                box.innerHTML = `
+                    <div class="flex-1 flex flex-col justify-center space-y-10 py-4">
+                        <button onclick="route(PAGES.HUB)" class="absolute top-0 left-0 p-4 text-rose-300"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="4">${PATHS.BACK}</svg></button>
+                        <div class="text-center">
+                            <div class="inline-flex items-center justify-center w-16 h-16 bg-rose-500 rounded-2xl mb-4 text-white p-4 shadow-lg"><svg viewBox="0 0 24 24" fill="currentColor" class="w-full h-full">${PATHS.HEART}</svg></div>
+                            <h2 class="text-3xl font-black text-rose-600 italic">女巫的毒药</h2>
+                        </div>
+                        <div class="space-y-6 max-w-sm mx-auto w-full px-2">
+                            <div class="space-y-2 text-left"><label class="text-[10px] font-black text-rose-400 uppercase tracking-widest px-1">网格布局</label>
+                                <div class="grid-selector-container">
+                                    <div class="active-indicator" style="width:calc(${indW}% - 8px); transform:translateX(${off/indW*100}%);"></div>
+                                    <button onclick="state.witch.gridSize=2;render();" class="grid-btn ${state.witch.gridSize===2?'active':''}">2x2</button>
+                                    <button onclick="state.witch.gridSize=3;render();" class="grid-btn ${state.witch.gridSize===3?'active':''}">3x3</button>
+                                    <button onclick="state.witch.gridSize=4;render();" class="grid-btn ${state.witch.gridSize===4?'active':''}">4x4</button>
+                                </div>
+                            </div>
+                            <div class="space-y-2 text-left"><label class="text-[10px] font-black text-rose-400 uppercase tracking-widest px-1">玩家人数</label>
+                                <div class="stepper-box">
+                                    <button onclick="state.witch.playerCount=Math.max(2, state.witch.playerCount-1);render();" class="stepper-btn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="4"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                                    <div class="flex flex-col items-center"><span class="text-2xl font-black text-rose-600">${state.witch.playerCount}</span><span class="text-[8px] font-bold text-rose-300">位玩家</span></div>
+                                    <button onclick="state.witch.playerCount=Math.min(state.witch.gridSize**2, 8, state.witch.playerCount+1);render();" class="stepper-btn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                                </div>
+                            </div>
+                            <button onclick="startWitch()" class="w-full bg-gradient-to-r from-rose-500 to-rose-600 text-white font-black py-5 rounded-[1.8rem] text-lg active:scale-95 transition-transform">开启仪式</button>
+                        </div>
+                    </div>`;
+            } else if(state.witch.sub === 'PLAY') {
+                const p = state.witch.players[state.witch.currentP];
+                box.innerHTML = `
+                    <div class="flex-1 flex flex-col h-full w-full">
+                        <div class="flex justify-between items-center mb-8 w-full"><button onclick="state.witch.sub='HOME';render();" class="p-3 bg-rose-50 text-rose-300 rounded-2xl hover:bg-rose-100 transition-colors"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="4">${PATHS.BACK}</svg></button>
+                            <div class="flex flex-col items-center"><div class="w-12 h-2.5 rounded-full mb-1" style="background-color:${p.color}; box-shadow:0 0 12px ${p.color}CC"></div><span class="text-[10px] font-black text-rose-400 uppercase">${state.witch.setup ? '指派中' : '该你了'}</span></div><div class="w-12"></div>
+                        </div>
+                        <div class="flex-1 flex items-center justify-center">
+                            <div class="grid gap-3 md:gap-4 w-full max-w-lg mx-auto" style="grid-template-columns: repeat(${state.witch.gridSize}, 1fr)">
+                                ${state.witch.cards.map((c, i) => `
+                                    <div onclick="clickWitchCard(${i})" class="aspect-square perspective-1000 cursor-pointer">
+                                        <div class="card-inner ${c.rev || c.temp ? 'is-flipped' : ''}">
+                                            <div class="absolute inset-0 bg-white border border-rose-50 rounded-2xl md:rounded-3xl flex items-center justify-center backface-hidden shadow-sm p-4 text-rose-100 opacity-30"><svg viewBox="0 0 24 24" fill="currentColor" class="w-full h-full">${PATHS.HEART}</svg></div>
+                                            <div class="absolute inset-0 bg-rose-50 border-2 border-rose-100 rounded-2xl md:rounded-3xl flex items-center justify-center backface-hidden rotate-y-180 p-5" style="transform: rotateY(180deg);">
+                                                ${c.poison ? `<div class="text-rose-500 w-full h-full"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-full h-full">${PATHS.FLASK}</svg></div>` : `<div class="text-rose-200 w-full h-full opacity-60"><svg viewBox="0 0 24 24" fill="currentColor" class="w-full h-full">${PATHS.STAR}</svg></div>`}
+                                            </div>
+                                        </div>
+                                    </div>`).join('')}
+                            </div>
+                        </div><div class="h-10"></div>
+                    </div>`;
+            } else {
+                box.innerHTML = `<div class="text-center space-y-10 flex-1 flex flex-col justify-center animate-pop-bounce">
+                    <div class="space-y-6"><div class="inline-block p-8 bg-rose-50 rounded-[3rem] text-rose-500 w-28 h-28"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-full h-full">${PATHS.SKULL}</svg></div><h2 class="text-5xl font-black text-rose-900 italic uppercase">全部揭晓</h2></div>
+                    <button onclick="state.witch.sub='HOME';render();" class="w-full max-w-xs mx-auto bg-rose-900 text-white font-black py-5 rounded-[1.8rem] text-lg active:opacity-80 transition-opacity">开启新局</button>
+                </div>`;
+            }
+        }
+
+        // --- 3. 骰子 ---
+        function renderDice(box) {
+            const indW = 100/3;
+            let off = (state.dice.max === 6 ? 0 : (state.dice.max === 12 ? indW : indW*2));
+            box.innerHTML = `
+                <div class="game-inner-box flex-1 py-4 h-full w-full">
+                    <div class="flex justify-between items-center mb-6 w-full"><button onclick="route(PAGES.HUB)" class="p-3 bg-rose-50 text-rose-300 rounded-2xl hover:bg-rose-100"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="4">${PATHS.BACK}</svg></button>
+                        <div class="flex flex-col items-center"><div class="w-10 h-1.5 bg-rose-500 rounded-full mb-1 opacity-20"></div><span class="text-[9px] font-black text-rose-300 uppercase tracking-widest">范围 1 - ${state.dice.max}</span></div>
+                        <div class="w-10 h-10 text-rose-500 p-2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-full h-full">${PATHS.DICE}</svg></div>
+                    </div>
+                    <div class="flex-1 flex flex-col items-center justify-center p-4">
+                        <div id="dice-container" onclick="rollDice()" class="w-full max-w-[260px] aspect-square perspective-1000 cursor-pointer">
+                            <div id="dice-reel" class="card-inner"><div id="dice-face" class="absolute inset-0 bg-white border-2 border-rose-100 rounded-[3.5rem] shadow-2xl backface-hidden flex items-center justify-center p-8">${getDiceFace(state.dice.current)}</div>
+                                <div class="absolute inset-0 bg-rose-50 border-2 border-rose-200 rounded-[3.5rem] backface-hidden flex items-center justify-center" style="transform: rotateX(180deg);"><div class="w-16 h-16 text-rose-200 opacity-40"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-full h-full">${PATHS.DICE}</svg></div></div>
+                            </div>
+                        </div>
+                        <p class="mt-14 text-rose-300 text-xs font-bold uppercase tracking-widest animate-pulse">点击或向下滑动掷骰</p>
+                    </div>
+                    <div class="mt-auto space-y-4 max-w-sm mx-auto w-full px-2">
+                        <div class="grid-selector-container"><div class="active-indicator" style="width:calc(${indW}% - 8px); transform:translateX(${off/indW*100}%);"></div>
+                            <button onclick="state.dice.max=6;render();" class="grid-btn ${state.dice.max===6?'active':''}">1-6</button><button onclick="state.dice.max=12;render();" class="grid-btn ${state.dice.max===12?'active':''}">1-12</button><button onclick="state.dice.max=20;render();" class="grid-btn ${state.dice.max===20?'active':''}">1-20</button>
+                        </div>
+                        <div class="stepper-box">
+                            <button onclick="state.dice.max=Math.max(1, state.dice.max-1);render();" class="stepper-btn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="4"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                            <div class="flex flex-col items-center"><span class="text-2xl font-black text-rose-600">${state.dice.max}</span><span class="text-[8px] font-bold text-rose-300 uppercase">上限</span></div>
+                            <button onclick="state.dice.max++;render();" class="stepper-btn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        // --- 4. 互动仪式 ---
+        function renderRitual(box) {
+            box.innerHTML = `
+                <div class="flex-1 flex flex-col justify-center gap-10 h-full w-full">
+                    <button onclick="route(PAGES.HUB)" class="absolute top-0 left-0 p-4 text-rose-300"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="4">${PATHS.BACK}</svg></button>
+                    <div class="text-center"><div class="inline-flex items-center justify-center w-16 h-16 bg-rose-500 rounded-2xl mb-4 text-white p-4 shadow-lg"><svg viewBox="0 0 24 24" fill="currentColor" class="w-full h-full">${PATHS.HEART}</svg></div><h2 class="text-2xl font-black text-rose-600 italic uppercase">互动仪式</h2></div>
+                    <div class="flex justify-center gap-2.5"><div class="slot-box"><div id="rA" class="reel"></div><div class="slot-mask"></div></div><div class="slot-box"><div id="rB" class="reel"></div><div class="slot-mask"></div></div><div class="slot-box"><div id="rC" class="reel"></div><div class="slot-mask"></div></div></div>
+                    <div class="space-y-4 text-center mt-2">
+                        <button id="ritBtn" onclick="runRitual()" class="w-full bg-gradient-to-r from-rose-500 to-rose-600 text-white font-black py-5 rounded-[1.8rem] shadow-xl active:scale-95 text-lg uppercase tracking-widest transition-transform">开始仪式</button>
+                        <button id="blkBtn" onclick="addBlack()" class="opacity-0 invisible transition-all text-rose-300 text-[10px] font-black px-8 py-2 border border-rose-100 rounded-full uppercase tracking-widest">拉黑此组合</button>
+                    </div>
+                </div>`;
+            setTimeout(initRitualSlots, 50);
+        }
+
+        // --- 5. 真心话 & 大冒险 ---
+        function renderScrollGame(box) {
+            const isT = state.page === PAGES.TRUTH;
+            box.innerHTML = `
+                <div class="flex-1 flex flex-col justify-center gap-12 h-full w-full">
+                    <button onclick="route(PAGES.HUB)" class="absolute top-0 left-0 p-4 text-rose-300"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="4">${PATHS.BACK}</svg></button>
+                    <div class="text-center">
+                        <div class="inline-flex items-center justify-center w-16 h-16 bg-rose-500 rounded-2xl mb-4 text-white p-4 shadow-lg"><svg viewBox="0 0 24 24" fill="${isT?'none':'currentColor'}" stroke="currentColor" stroke-width="${isT?2.5:0}" class="w-full h-full">${isT?PATHS.CHAT:PATHS.STAR}</svg></div>
+                        <h2 class="text-3xl font-black text-rose-600 italic uppercase">${isT?'真心话':'大冒险'}</h2>
+                    </div>
+                    <div class="scroller-box">
+                        <div id="scr-reel" class="scroller-reel"></div>
+                        <div class="absolute inset-0 bg-gradient-to-b from-[#fff1f2] via-transparent to-[#fff1f2] pointer-events-none z-10"></div>
+                        <div class="absolute top-1/2 left-0 right-0 h-[3px] bg-rose-500 opacity-20 -translate-y-[100px]"></div>
+                        <div class="absolute top-1/2 left-0 right-0 h-[3px] bg-rose-500 opacity-20 translate-y-[100px]"></div>
+                    </div>
+                    <button id="scr-btn" onclick="runScroller()" class="w-full bg-rose-600 text-white font-black py-5 rounded-[1.8rem] text-lg active:scale-95 shadow-xl transition-all uppercase tracking-widest">随机抽取</button>
+                </div>`;
+            setTimeout(initScroller, 50);
+        }
+
+        // --- 子游戏逻辑实现 ---
+
+        function applyZoom(v) { state.zoom = Math.max(0.7, Math.min(1.4, state.zoom + v)); document.getElementById('game-box').style.transform = `scale(${state.zoom})`; document.getElementById('zoom-val').innerText = `${Math.round(state.zoom*100)}%`; }
+        function popUp(msg, icon) { alertText.innerText = msg; alertIcon.innerHTML = icon; overlay.classList.remove('hidden'); alertBox.classList.add('animate-pop-bounce'); }
+        overlay.onclick = () => { overlay.classList.add('hidden'); alertBox.classList.remove('animate-pop-bounce'); state.isLocked = false; if(state.page === PAGES.WITCH) { if(state.witch.found.length === state.witch.playerCount) state.witch.sub = 'OVER'; else state.witch.currentP = (state.witch.currentP + 1) % state.witch.playerCount; render(); } };
+
+        // 女巫逻辑
+        function startWitch() {
+            state.witch.cards = Array.from({length: state.witch.gridSize**2}, (_, i) => ({ id: i, poison: false, rev: false, temp: false, ownerId: null }));
+            state.witch.players = Array.from({length: state.witch.playerCount}, (_, i) => ({ id: i, name: String.fromCharCode(65+i), color: `hsl(${(i * 60) + 340}, 80%, 65%)` }));
+            state.witch.currentP = 0; state.witch.found = []; state.witch.setup = true; state.witch.sub = 'PLAY'; render();
+        }
+        function clickWitchCard(i) {
+            if(state.isLocked) return; const c = state.witch.cards[i];
+            if(state.witch.setup) {
+                if(c.poison) return; state.isLocked = true; c.poison = true; c.ownerId = state.witch.players[state.witch.currentP].id; c.temp = true; render();
+                setTimeout(() => { c.temp = false; render(); setTimeout(() => { state.isLocked = false; if(state.witch.currentP < state.witch.playerCount - 1) state.witch.currentP++; else { state.witch.setup = false; state.witch.currentP = 0; } render(); }, 450); }, 800);
+            } else {
+                if(c.rev) return; state.isLocked = true; c.rev = true; render();
+                setTimeout(() => { if(c.poison) { state.witch.found.push(c.ownerId); popUp(`喝到玩家 ${String.fromCharCode(65+c.ownerId)} 的毒药啦！`, PATHS.POISON); } else { state.witch.currentP = (state.witch.currentP + 1) % state.witch.playerCount; state.isLocked = false; render(); } }, 650);
+            }
+        }
+
+        // 骰子逻辑
+        function getDiceFace(v) {
+            if (v <= 6) {
+                const dotPos = { 1: [[50,50]], 2: [[25,25],[75,75]], 3: [[25,25],[50,50],[75,75]], 4: [[25,25],[75,25],[25,75],[75,75]], 5: [[25,25],[75,25],[50,50],[25,75],[75,75]], 6: [[25,25],[75,25],[25,50],[75,50],[25,75],[75,75]] };
+                return `<div class="relative w-full h-full">${dotPos[v].map(p => `<div class="dice-dot absolute -translate-x-1/2 -translate-y-1/2" style="left:${p[0]}%; top:${p[1]}%;"></div>`).join('')}</div>`;
+            }
+            return `<div class="relative w-full h-full flex items-center justify-center animate-pop-bounce"><div class="absolute inset-0 rounded-full border-4 border-rose-50 border-dashed animate-magic-spin"></div><span class="text-7xl font-black text-rose-600 tracking-tighter">${v}</span></div>`;
+        }
+        async function rollDice() {
+            if(state.isLocked) return; state.isLocked = true; const reel = document.getElementById('dice-reel'); const face = document.getElementById('dice-face');
+            let rx = 0, ry = 0;
+            for(let i=0; i<8; i++) { Math.random() > 0.5 ? rx += 180 : ry += 180; reel.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(0.95)`; await new Promise(r => setTimeout(r, 75)); face.innerHTML = getDiceFace(Math.floor(Math.random()*state.dice.max)+1); await new Promise(r => setTimeout(r, 75)); }
+            state.dice.current = Math.floor(Math.random()*state.dice.max)+1; face.innerHTML = getDiceFace(state.dice.current);
+            reel.style.transform = `rotateX(${Math.round(rx/360)*360}deg) rotateY(${Math.round(ry/360)*360}deg) scale(1)`; state.isLocked = false;
+        }
+
+        // 互动逻辑
+        function initRitualSlots() {
+            const reelA = document.getElementById('rA'); if(!reelA) return;
+            const pop = (el, arr) => { let h = ""; for(let i=0; i<15; i++) arr.forEach(t => h += `<div class="slot-item">${t}</div>`); el.innerHTML = h; };
+            pop(reelA, RITUAL_DATA.initiators); pop(document.getElementById('rB'), ["准备"]); pop(document.getElementById('rC'), RITUAL_DATA.recipients);
+        }
+        function runRitual() {
+            if(state.isLocked) return; state.isLocked = true; document.getElementById('blkBtn').classList.add('invisible', 'opacity-0');
+            let a, b, c, k;
+            do { a = RITUAL_DATA.initiators[Math.floor(Math.random()*RITUAL_DATA.initiators.length)]; const acts = RITUAL_DATA.actions[a]; b = acts[Math.floor(Math.random()*acts.length)]; c = RITUAL_DATA.recipients[Math.floor(Math.random()*RITUAL_DATA.recipients.length)]; k = `${a}-${b}-${c}`; } while(state.ritual.black.has(k));
+            state.ritual.combo = [a,b,c];
+            const roll = (id, arr, target) => { const el = document.getElementById(id); const idx = arr.indexOf(target); el.style.transition = "none"; el.style.transform = "translateY(0)"; void el.offsetHeight; el.style.transition = "transform 2.5s cubic-bezier(0.15, 0, 0.15, 1)"; el.style.transform = `translateY(-${(10*arr.length+idx)*120}px)`; };
+            roll('rA', RITUAL_DATA.initiators, a); const acts = RITUAL_DATA.actions[a]; document.getElementById('rB').innerHTML = ""; for(let i=0; i<15; i++) acts.forEach(t => document.getElementById('rB').innerHTML += `<div class="slot-item">${t}</div>`); roll('rB', acts, b); roll('rC', RITUAL_DATA.recipients, c);
+            setTimeout(() => { state.isLocked = false; document.getElementById('blkBtn').classList.remove('invisible', 'opacity-0'); document.getElementById('blkBtn').classList.add('animate-pop-bounce'); }, 2600);
+        }
+        function addBlack() { state.ritual.black.add(state.ritual.combo.join('-')); document.getElementById('blkBtn').classList.add('invisible', 'opacity-0'); }
+
+        // 滚动机逻辑 (真心话大冒险)
+        function initScroller() {
+            const arr = state.page === PAGES.TRUTH ? CONTENT.TRUTH : CONTENT.DARE;
+            const reel = document.getElementById('scr-reel'); if(!reel) return;
+            let h = ""; for(let i=0; i<12; i++) arr.forEach(t => h += `<div class="scroller-item">${t}</div>`);
+            reel.innerHTML = h;
+        }
+        function runScroller() {
+            if(state.isLocked) return; state.isLocked = true;
+            const btn = document.getElementById('scr-btn'); btn.disabled = true; btn.style.opacity = "0.5";
+            const arr = state.page === PAGES.TRUTH ? CONTENT.TRUTH : CONTENT.DARE;
+            const res = arr[Math.floor(Math.random()*arr.length)];
+            const reel = document.getElementById('scr-reel');
+            const idx = arr.indexOf(res);
+            reel.style.transition = "none"; reel.style.transform = "translateY(0)"; void reel.offsetHeight;
+            reel.style.transition = "transform 3s cubic-bezier(0.15, 0, 0.15, 1)";
+            reel.style.transform = `translateY(-${(10*arr.length + idx)*200}px)`;
+            setTimeout(() => {
+                state.isLocked = false; btn.disabled = false; btn.style.opacity = "1";
+                popUp(res, state.page === PAGES.TRUTH ? PATHS.CHAT : PATHS.STAR);
+            }, 3200);
+        }
+
+        render();
+    </script>
+</body>
+</html>
